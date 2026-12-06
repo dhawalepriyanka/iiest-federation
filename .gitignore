@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+.angular/
+out-tsc/
+
+# Test & coverage artifacts
+coverage/
+.nyc_output/
+junit.xml
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Assessment prompt PDF
+IIEST FEDRATION ASSESSMENT (1).pdf
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo

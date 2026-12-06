@@ -1,0 +1,17 @@
+{
+  "name": "iiest-federation",
+  "version": "1.0.0",
+  "description": "IIEST Federation To-Do List Management Application (MEAN Stack)",
+  "private": true,
+  "scripts": {
+    "install:backend": "npm --prefix backend install",
+    "install:frontend": "npm --prefix frontend install",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "dev:backend": "npm --prefix backend run dev",
+    "start:backend": "npm --prefix backend start",
+    "start:frontend": "npm --prefix frontend start",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test -- --watch=false --browsers=ChromeHeadless",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}
