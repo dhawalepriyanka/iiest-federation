@@ -17,13 +17,25 @@ export class TaskService {
   private readonly baseUrl = `${environment.apiUrl}/tasks`;
 
   /**
-   * Retrieves tasks from the backend with optional search and pagination parameters.
+   * Retrieves tasks from the backend with optional search, filters, sorting, and pagination.
    */
   getTasks(query: TaskQueryParams = {}): Observable<TaskListResponse> {
     let params = new HttpParams();
 
     if (query.search && query.search.trim().length > 0) {
       params = params.set('search', query.search.trim());
+    }
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+    if (query.priority) {
+      params = params.set('priority', query.priority);
+    }
+    if (query.sortBy) {
+      params = params.set('sortBy', query.sortBy);
+    }
+    if (query.sortOrder) {
+      params = params.set('sortOrder', query.sortOrder);
     }
     if (query.page !== undefined) {
       params = params.set('page', String(query.page));

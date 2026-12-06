@@ -9,7 +9,17 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
-import { Task, TaskPayload } from '../../models/task.model';
+import {
+  SortDirection,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  Task,
+  TaskPayload,
+  TaskPriority,
+  TaskSortField,
+  TaskStatus,
+  TaskSummary,
+} from '../../models/task.model';
 import { TaskService } from '../../services/task.service';
 import { TaskFormComponent } from '../task-form/task-form.component';
 
@@ -24,6 +34,10 @@ export class TaskListComponent implements OnInit {
   private readonly taskService = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly searchInput$ = new Subject<string>();
+  private statusTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  readonly statuses = TASK_STATUSES;
+  readonly priorities = TASK_PRIORITIES;
 
   tasks: Task[] = [];
   totalRecords = 0;
@@ -32,7 +46,19 @@ export class TaskListComponent implements OnInit {
   totalPages = 1;
   readonly pageSizeOptions = [5, 10, 20, 50];
 
+  summary: TaskSummary = {
+    total: 0,
+    notStarted: 0,
+    inProgress: 0,
+    completed: 0,
+  };
+
   searchTerm = '';
+  statusFilter: TaskStatus | '' = '';
+  priorityFilter: TaskPriority | '' = '';
+  sortBy: TaskSortField = 'createdAt';
+  sortOrder: SortDirection = 'desc';
+
   isLoading = false;
   isSaving = false;
   isDeleting = false;
@@ -48,6 +74,12 @@ export class TaskListComponent implements OnInit {
   editingTask: Task | null = null;
   taskToDelete: Task | null = null;
   isBulkDeleteConfirmOpen = false;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearStatusTimer();
+    });
+  }
 
   ngOnInit(): void {
     this.searchInput$
@@ -88,6 +120,14 @@ export class TaskListComponent implements OnInit {
     return this.tasks.length > 0 && this.tasks.every((task) => this.selectedIds.has(task._id));
   }
 
+  get hasActiveFilters(): boolean {
+    return (
+      this.searchTerm.trim().length > 0 ||
+      this.statusFilter !== '' ||
+      this.priorityFilter !== ''
+    );
+  }
+
   get recordCountLabel(): string {
     const base = `${this.totalRecords} ${this.totalRecords === 1 ? 'record' : 'records'}`;
     if (this.selectedIds.size > 0) {
@@ -103,6 +143,10 @@ export class TaskListComponent implements OnInit {
     this.taskService
       .getTasks({
         search: this.searchTerm,
+        status: this.statusFilter,
+        priority: this.priorityFilter,
+        sortBy: this.sortBy,
+        sortOrder: this.sortOrder,
         page: this.currentPage,
         limit: this.pageSize,
       })
@@ -113,6 +157,7 @@ export class TaskListComponent implements OnInit {
           this.totalRecords = response.pagination.total;
           this.currentPage = response.pagination.page;
           this.totalPages = response.pagination.totalPages;
+          this.summary = response.summary ?? this.computeFallbackSummary(response.data);
           this.pruneSelections();
           this.isLoading = false;
         },
@@ -138,9 +183,46 @@ export class TaskListComponent implements OnInit {
     this.loadTasks();
   }
 
+  onFilterChange(): void {
+    this.currentPage = 1;
+    this.loadTasks();
+  }
+
+  filterBySummaryStatus(status: TaskStatus | ''): void {
+    this.statusFilter = status;
+    this.currentPage = 1;
+    this.loadTasks();
+  }
+
+  clearAllFilters(): void {
+    this.searchTerm = '';
+    this.statusFilter = '';
+    this.priorityFilter = '';
+    this.currentPage = 1;
+    this.loadTasks();
+  }
+
+  toggleSort(field: TaskSortField): void {
+    if (this.sortBy === field) {
+      this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortBy = field;
+      this.sortOrder = 'asc';
+    }
+    this.currentPage = 1;
+    this.loadTasks();
+  }
+
+  getSortIndicator(field: TaskSortField): string {
+    if (this.sortBy !== field) {
+      return '⇅';
+    }
+    return this.sortOrder === 'asc' ? '▲' : '▼';
+  }
+
   refreshTasks(): void {
     this.openMenuTaskId = null;
-    this.statusMessage = '';
+    this.dismissStatusMessage();
     this.loadTasks();
   }
 
@@ -167,7 +249,7 @@ export class TaskListComponent implements OnInit {
   handleSaveTask(payload: TaskPayload): void {
     this.isSaving = true;
     this.formErrorMessage = '';
-    this.statusMessage = '';
+    this.dismissStatusMessage();
 
     const request$ = this.editingTask
       ? this.taskService.updateTask(this.editingTask._id, payload)
@@ -179,7 +261,7 @@ export class TaskListComponent implements OnInit {
       next: () => {
         this.isSaving = false;
         this.closeFormModal();
-        this.statusMessage = `Task ${actionLabel} successfully.`;
+        this.setStatusMessage(`Task ${actionLabel} successfully.`);
         this.loadTasks();
       },
       error: (err: Error) => {
@@ -207,7 +289,7 @@ export class TaskListComponent implements OnInit {
 
     this.isDeleting = true;
     this.errorMessage = '';
-    this.statusMessage = '';
+    this.dismissStatusMessage();
     const deletedId = this.taskToDelete._id;
 
     this.taskService
@@ -218,7 +300,7 @@ export class TaskListComponent implements OnInit {
           this.isDeleting = false;
           this.selectedIds.delete(deletedId);
           this.taskToDelete = null;
-          this.statusMessage = 'Task deleted successfully.';
+          this.setStatusMessage('Task deleted successfully.');
           if (this.tasks.length === 1 && this.currentPage > 1) {
             this.currentPage -= 1;
           }
@@ -253,7 +335,7 @@ export class TaskListComponent implements OnInit {
 
     this.isDeleting = true;
     this.errorMessage = '';
-    this.statusMessage = '';
+    this.dismissStatusMessage();
 
     forkJoin(ids.map((id) => this.taskService.deleteTask(id)))
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -262,7 +344,9 @@ export class TaskListComponent implements OnInit {
           this.isDeleting = false;
           this.isBulkDeleteConfirmOpen = false;
           this.selectedIds.clear();
-          this.statusMessage = `${ids.length} ${ids.length === 1 ? 'task' : 'tasks'} deleted successfully.`;
+          this.setStatusMessage(
+            `${ids.length} ${ids.length === 1 ? 'task' : 'tasks'} deleted successfully.`
+          );
           if (ids.length >= this.tasks.length && this.currentPage > 1) {
             this.currentPage -= 1;
           }
@@ -347,6 +431,52 @@ export class TaskListComponent implements OnInit {
     const month = String(parsed.getUTCMonth() + 1).padStart(2, '0');
     const year = parsed.getUTCFullYear();
     return `${day}/${month}/${year}`;
+  }
+
+  isOverdue(task: Task): boolean {
+    if (!task.dueDate || task.status === 'Completed') {
+      return false;
+    }
+    const parsed = new Date(task.dueDate);
+    if (Number.isNaN(parsed.getTime())) {
+      return false;
+    }
+    const dueYmd = parsed.toISOString().slice(0, 10);
+    const now = new Date();
+    const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    return dueYmd < todayYmd;
+  }
+
+  dismissStatusMessage(): void {
+    this.clearStatusTimer();
+    this.statusMessage = '';
+  }
+
+  private setStatusMessage(message: string): void {
+    this.clearStatusTimer();
+    this.statusMessage = message;
+    this.statusTimerId = setTimeout(() => {
+      this.statusMessage = '';
+      this.statusTimerId = null;
+    }, 3500);
+  }
+
+  private clearStatusTimer(): void {
+    if (this.statusTimerId !== null) {
+      clearTimeout(this.statusTimerId);
+      this.statusTimerId = null;
+    }
+  }
+
+  private computeFallbackSummary(tasks: Task[]): TaskSummary {
+    return {
+      total: this.totalRecords,
+      notStarted: tasks.filter((t) => t.status === 'Not Started').length,
+      inProgress: tasks.filter((t) => t.status === 'In Progress').length,
+      completed: tasks.filter((t) => t.status === 'Completed').length,
+    };
   }
 
   private pruneSelections(): void {

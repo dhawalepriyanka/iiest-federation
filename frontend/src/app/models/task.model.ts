@@ -1,5 +1,7 @@
 export type TaskStatus = 'Not Started' | 'In Progress' | 'Completed';
 export type TaskPriority = 'Low' | 'Normal' | 'High';
+export type TaskSortField = 'assignedTo' | 'status' | 'dueDate' | 'priority' | 'createdAt';
+export type SortDirection = 'asc' | 'desc';
 
 export const TASK_STATUSES: readonly TaskStatus[] = [
   'Not Started',
@@ -28,6 +30,13 @@ export interface TaskPayload {
   description: string;
 }
 
+export interface TaskSummary {
+  total: number;
+  notStarted: number;
+  inProgress: number;
+  completed: number;
+}
+
 export interface PaginationMeta {
   total: number;
   page: number;
@@ -38,6 +47,7 @@ export interface PaginationMeta {
 export interface TaskListResponse {
   success: boolean;
   data: Task[];
+  summary?: TaskSummary;
   pagination: PaginationMeta;
 }
 
@@ -49,6 +59,10 @@ export interface TaskResponse {
 
 export interface TaskQueryParams {
   search?: string;
+  status?: TaskStatus | '';
+  priority?: TaskPriority | '';
+  sortBy?: TaskSortField;
+  sortOrder?: SortDirection;
   page?: number;
   limit?: number;
 }

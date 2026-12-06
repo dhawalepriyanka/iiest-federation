@@ -22,7 +22,7 @@ describe('TaskService', () => {
     httpMock.verify();
   });
 
-  it('should fetch tasks with search and pagination parameters', () => {
+  it('should fetch tasks with search, filter, sort, and pagination parameters', () => {
     const mockResponse = {
       success: true,
       data: [
@@ -35,19 +35,34 @@ describe('TaskService', () => {
           description: 'This task is good',
         },
       ],
+      summary: { total: 1, notStarted: 0, inProgress: 0, completed: 1 },
       pagination: { total: 1, page: 1, limit: 20, totalPages: 1 },
     };
 
-    service.getTasks({ search: 'User 1', page: 1, limit: 20 }).subscribe((res) => {
-      expect(res.data.length).toBe(1);
-      expect(res.data[0].assignedTo).toBe('User 1');
-      expect(res.pagination.total).toBe(1);
-    });
+    service
+      .getTasks({
+        search: 'User 1',
+        status: 'Completed',
+        priority: 'Low',
+        sortBy: 'dueDate',
+        sortOrder: 'asc',
+        page: 1,
+        limit: 20,
+      })
+      .subscribe((res) => {
+        expect(res.data.length).toBe(1);
+        expect(res.data[0].assignedTo).toBe('User 1');
+        expect(res.pagination.total).toBe(1);
+      });
 
     const req = httpMock.expectOne(
       (r) =>
         r.url === tasksUrl &&
         r.params.get('search') === 'User 1' &&
+        r.params.get('status') === 'Completed' &&
+        r.params.get('priority') === 'Low' &&
+        r.params.get('sortBy') === 'dueDate' &&
+        r.params.get('sortOrder') === 'asc' &&
         r.params.get('page') === '1' &&
         r.params.get('limit') === '20'
     );

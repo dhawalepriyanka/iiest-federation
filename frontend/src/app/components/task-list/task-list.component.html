@@ -97,6 +97,90 @@
       </div>
     </header>
 
+    <!-- At-a-glance Summary Strip -->
+    <div class="summary-strip" aria-label="Task summary">
+      <button
+        type="button"
+        class="summary-card"
+        [class.is-active]="statusFilter === ''"
+        (click)="filterBySummaryStatus('')"
+      >
+        <span class="summary-label">Total</span>
+        <span class="summary-value">{{ summary.total }}</span>
+      </button>
+      <button
+        type="button"
+        class="summary-card"
+        data-tone="not-started"
+        [class.is-active]="statusFilter === 'Not Started'"
+        (click)="filterBySummaryStatus('Not Started')"
+      >
+        <span class="summary-label">Not Started</span>
+        <span class="summary-value">{{ summary.notStarted }}</span>
+      </button>
+      <button
+        type="button"
+        class="summary-card"
+        data-tone="in-progress"
+        [class.is-active]="statusFilter === 'In Progress'"
+        (click)="filterBySummaryStatus('In Progress')"
+      >
+        <span class="summary-label">In Progress</span>
+        <span class="summary-value">{{ summary.inProgress }}</span>
+      </button>
+      <button
+        type="button"
+        class="summary-card"
+        data-tone="completed"
+        [class.is-active]="statusFilter === 'Completed'"
+        (click)="filterBySummaryStatus('Completed')"
+      >
+        <span class="summary-label">Completed</span>
+        <span class="summary-value">{{ summary.completed }}</span>
+      </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-controls">
+        <label class="filter-group" for="status-filter">
+          <span>Status</span>
+          <select
+            id="status-filter"
+            class="filter-select"
+            [(ngModel)]="statusFilter"
+            (ngModelChange)="onFilterChange()"
+          >
+            <option value="">All Statuses</option>
+            @for (statusOption of statuses; track statusOption) {
+              <option [value]="statusOption">{{ statusOption }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-group" for="priority-filter">
+          <span>Priority</span>
+          <select
+            id="priority-filter"
+            class="filter-select"
+            [(ngModel)]="priorityFilter"
+            (ngModelChange)="onFilterChange()"
+          >
+            <option value="">All Priorities</option>
+            @for (priorityOption of priorities; track priorityOption) {
+              <option [value]="priorityOption">{{ priorityOption }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (hasActiveFilters) {
+        <button type="button" class="filter-reset-btn" (click)="clearAllFilters()">
+          Reset Filters
+        </button>
+      }
+    </div>
+
     @if (errorMessage) {
       <div class="banner banner-error" role="alert">
         <span>{{ errorMessage }}</span>
@@ -111,7 +195,7 @@
           type="button"
           class="banner-close"
           aria-label="Dismiss notification"
-          (click)="statusMessage = ''"
+          (click)="dismissStatusMessage()"
         >
           &times;
         </button>
@@ -121,15 +205,14 @@
     <!-- Task Listing Table -->
     <div class="table-container">
       @if (isLoading) {
-        <div class="state-message" aria-live="polite">
-          <span class="loader-dot"></span>
-          Loading tasks...
-        </div>
+        <div class="state-message" aria-live="polite">Loading tasks...</div>
       } @else if (tasks.length === 0) {
         <div class="state-message empty-state" aria-live="polite">
-          @if (searchTerm.trim()) {
-            <p class="empty-title">No tasks match "{{ searchTerm.trim() }}".</p>
-            <button type="button" class="btn btn-cream" (click)="clearSearch()">Clear Search</button>
+          @if (hasActiveFilters) {
+            <p class="empty-title">No tasks match the current search or filters.</p>
+            <button type="button" class="btn btn-cream" (click)="clearAllFilters()">
+              Reset Filters
+            </button>
           } @else {
             <p class="empty-title">No tasks found. Click "New Task" to add one.</p>
             <button type="button" class="btn btn-olive" (click)="openNewTaskModal()">
@@ -149,10 +232,50 @@
                   (change)="toggleSelectAll($any($event.target).checked)"
                 />
               </th>
-              <th>Assigned To</th>
-              <th>Status</th>
-              <th>Due Date</th>
-              <th>Priority</th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  [class.is-sorted]="sortBy === 'assignedTo'"
+                  (click)="toggleSort('assignedTo')"
+                >
+                  Assigned To
+                  <span class="sort-indicator" aria-hidden="true">{{ getSortIndicator('assignedTo') }}</span>
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  [class.is-sorted]="sortBy === 'status'"
+                  (click)="toggleSort('status')"
+                >
+                  Status
+                  <span class="sort-indicator" aria-hidden="true">{{ getSortIndicator('status') }}</span>
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  [class.is-sorted]="sortBy === 'dueDate'"
+                  (click)="toggleSort('dueDate')"
+                >
+                  Due Date
+                  <span class="sort-indicator" aria-hidden="true">{{ getSortIndicator('dueDate') }}</span>
+                </button>
+              </th>
+              <th>
+                <button
+                  type="button"
+                  class="sort-btn"
+                  [class.is-sorted]="sortBy === 'priority'"
+                  (click)="toggleSort('priority')"
+                >
+                  Priority
+                  <span class="sort-indicator" aria-hidden="true">{{ getSortIndicator('priority') }}</span>
+                </button>
+              </th>
               <th>Comments</th>
               <th class="col-actions">
                 <span class="sr-only">Actions</span>
@@ -185,7 +308,12 @@
                     {{ task.status }}
                   </span>
                 </td>
-                <td class="col-date" data-label="Due Date">{{ formatDueDate(task.dueDate) }}</td>
+                <td class="col-date" [class.due-overdue]="isOverdue(task)" data-label="Due Date">
+                  <span>{{ formatDueDate(task.dueDate) }}</span>
+                  @if (isOverdue(task)) {
+                    <span class="overdue-badge">Overdue</span>
+                  }
+                </td>
                 <td data-label="Priority">
                   <span class="priority-pill" [attr.data-priority]="task.priority">
                     {{ task.priority }}

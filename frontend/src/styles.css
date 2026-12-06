@@ -275,6 +275,157 @@ button:disabled {
   right: 4px;
 }
 
+/* Summary Strip & Filter Toolbar */
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 22px;
+  background-color: #fafbfc;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background-color: #ffffff;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.summary-card:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.summary-card.is-active {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+}
+
+.summary-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.summary-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.summary-card[data-tone='not-started'] .summary-value {
+  color: #475569;
+}
+
+.summary-card[data-tone='in-progress'] .summary-value {
+  color: #1d4ed8;
+}
+
+.summary-card[data-tone='completed'] .summary-value {
+  color: #15803d;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 22px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.filter-select {
+  padding: 5px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #1f2937;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.filter-reset-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.filter-reset-btn:hover {
+  text-decoration: underline;
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: inherit;
+}
+
+.sort-btn:hover {
+  color: #111827;
+}
+
+.sort-indicator {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.sort-btn.is-sorted .sort-indicator {
+  color: #1d4ed8;
+}
+
+.due-overdue {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.overdue-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: #fee2e2;
+  color: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
 /* Status & Priority Badges */
 .status-pill,
 .priority-pill {
@@ -543,6 +694,15 @@ button:disabled {
   .dashboard-shell {
     margin: 12px auto;
     padding: 0 10px;
+  }
+
+  .summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 14px;
+  }
+
+  .filter-bar {
+    padding: 10px 14px;
   }
 
   .panel-header,

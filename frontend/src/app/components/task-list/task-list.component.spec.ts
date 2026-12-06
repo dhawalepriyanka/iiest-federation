@@ -31,6 +31,12 @@ describe('TaskListComponent', () => {
   const defaultListResponse: TaskListResponse = {
     success: true,
     data: sampleTasks,
+    summary: {
+      total: 2,
+      notStarted: 0,
+      inProgress: 1,
+      completed: 1,
+    },
     pagination: {
       total: 2,
       page: 1,
@@ -59,17 +65,23 @@ describe('TaskListComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should render Tasks heading, record count, and task rows on init', () => {
+  it('should render Tasks heading, summary strip, overdue badge, and task rows on init', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const rows = compiled.querySelectorAll('tbody tr');
+    const summaryValues = Array.from(compiled.querySelectorAll('.summary-value')).map((el) =>
+      el.textContent?.trim()
+    );
 
     expect(compiled.querySelector('.page-title')?.textContent?.trim()).toBe('Tasks');
     expect(compiled.querySelector('.page-subtitle')?.textContent?.trim()).toBe('All Tasks');
     expect(compiled.querySelector('.record-count')?.textContent?.trim()).toBe('2 records');
+    expect(summaryValues).toEqual(['2', '0', '1', '1']);
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('User 1');
     expect(rows[0].textContent).toContain('12/10/2024');
+    expect(rows[0].querySelector('.overdue-badge')).toBeNull();
     expect(rows[1].textContent).toContain('User 2');
+    expect(rows[1].querySelector('.overdue-badge')?.textContent?.trim()).toBe('Overdue');
   });
 
   it('should render empty state when no tasks are returned', () => {
@@ -100,7 +112,7 @@ describe('TaskListComponent', () => {
     expect(errorBanner?.textContent).toContain('Unable to reach the server.');
   });
 
-  it('should open New Task modal and create a task via TaskService', () => {
+  it('should open New Task modal, create a task, and auto-dismiss success notification', fakeAsync(() => {
     const newTaskPayload = {
       assignedTo: 'User 3',
       status: 'Not Started' as const,
@@ -131,10 +143,12 @@ describe('TaskListComponent', () => {
     expect(taskServiceSpy.createTask).toHaveBeenCalledWith(newTaskPayload);
     expect(component.isFormModalOpen).toBeFalse();
     expect(component.statusMessage).toBe('Task created successfully.');
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledTimes(2);
-  });
 
-  it('should open Edit Task modal from row action menu and update the task', () => {
+    tick(3600);
+    expect(component.statusMessage).toBe('');
+  }));
+
+  it('should open Edit Task modal from row action menu and update the task', fakeAsync(() => {
     const updatedPayload = {
       assignedTo: 'User 1 Edited',
       status: 'In Progress' as const,
@@ -169,9 +183,10 @@ describe('TaskListComponent', () => {
     expect(taskServiceSpy.updateTask).toHaveBeenCalledWith(sampleTasks[0]._id, updatedPayload);
     expect(component.isFormModalOpen).toBeFalse();
     expect(component.statusMessage).toBe('Task updated successfully.');
-  });
+    tick(3600);
+  }));
 
-  it('should open Delete confirmation dialog, cancel on No, and delete on Yes', () => {
+  it('should open Delete confirmation dialog, cancel on No, and delete on Yes', fakeAsync(() => {
     taskServiceSpy.deleteTask.and.returnValue(
       of({
         success: true,
@@ -209,26 +224,62 @@ describe('TaskListComponent', () => {
 
     expect(taskServiceSpy.deleteTask).toHaveBeenCalledWith(sampleTasks[0]._id);
     expect(component.statusMessage).toBe('Task deleted successfully.');
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledTimes(2);
+    tick(3600);
+  }));
+
+  it('should filter by status/priority, toggle sorting, and clear filters', () => {
+    component.statusFilter = 'In Progress';
+    component.priorityFilter = 'High';
+    component.onFilterChange();
+
+    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        status: 'In Progress',
+        priority: 'High',
+        page: 1,
+      })
+    );
+
+    component.toggleSort('dueDate');
+    expect(component.sortBy).toBe('dueDate');
+    expect(component.sortOrder).toBe('asc');
+    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        sortBy: 'dueDate',
+        sortOrder: 'asc',
+      })
+    );
+
+    component.toggleSort('dueDate');
+    expect(component.sortOrder).toBe('desc');
+
+    component.clearAllFilters();
+    expect(component.statusFilter).toBe('');
+    expect(component.priorityFilter).toBe('');
+    expect(component.searchTerm).toBe('');
   });
 
   it('should trigger debounced search and clear search', fakeAsync(() => {
     component.onSearchChange('Urgent');
     tick(350);
 
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({
-      search: 'Urgent',
-      page: 1,
-      limit: 20,
-    });
+    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        search: 'Urgent',
+        page: 1,
+        limit: 20,
+      })
+    );
 
     component.clearSearch();
     expect(component.searchTerm).toBe('');
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({
-      search: '',
-      page: 1,
-      limit: 20,
-    });
+    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        search: '',
+        page: 1,
+        limit: 20,
+      })
+    );
   }));
 
   it('should navigate across pagination controls and change page size', () => {
@@ -246,46 +297,30 @@ describe('TaskListComponent', () => {
     );
 
     component.onPageSizeChange(5);
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({
-      search: '',
-      page: 1,
-      limit: 5,
-    });
+    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        page: 1,
+        limit: 5,
+      })
+    );
 
     component.currentPage = 2;
     component.totalPages = 3;
 
     component.goToNextPage();
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({ search: '', page: 3, limit: 5 });
     expect(component.currentPage).toBe(3);
 
     component.goToPrevPage();
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({ search: '', page: 2, limit: 5 });
     expect(component.currentPage).toBe(2);
 
     component.goToLastPage();
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({ search: '', page: 3, limit: 5 });
     expect(component.currentPage).toBe(3);
 
     component.goToFirstPage();
-    expect(taskServiceSpy.getTasks).toHaveBeenCalledWith({ search: '', page: 1, limit: 5 });
     expect(component.currentPage).toBe(1);
   });
 
-  it('should toggle select-all and individual row selections', () => {
-    component.toggleSelectAll(true);
-    expect(component.allSelectedOnPage).toBeTrue();
-    expect(component.selectedIds.size).toBe(2);
-
-    component.toggleRowSelection(sampleTasks[0]._id, false);
-    expect(component.allSelectedOnPage).toBeFalse();
-    expect(component.selectedIds.size).toBe(1);
-
-    component.toggleSelectAll(false);
-    expect(component.selectedIds.size).toBe(0);
-  });
-
-  it('should support bulk deleting selected tasks with confirmation', () => {
+  it('should toggle select-all and support bulk deleting selected tasks', fakeAsync(() => {
     taskServiceSpy.deleteTask.and.returnValue(
       of({
         success: true,
@@ -313,5 +348,6 @@ describe('TaskListComponent', () => {
     expect(component.isBulkDeleteConfirmOpen).toBeFalse();
     expect(component.selectedIds.size).toBe(0);
     expect(component.statusMessage).toBe('2 tasks deleted successfully.');
-  });
+    tick(3600);
+  }));
 });

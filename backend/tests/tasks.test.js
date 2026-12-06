@@ -22,9 +22,9 @@ afterAll(() => {
 });
 
 /**
- * Helper to mock Task.find().sort().skip().limit().lean() chain.
+ * Helper to mock Task.find().sort().skip().limit().lean() chain and Task.aggregate summary.
  */
-function mockTaskFindChain(tasks) {
+function mockTaskFindChain(tasks, aggregateRows = []) {
   const leanMock = jest.fn().mockResolvedValue(tasks);
   const limitMock = jest.fn().mockReturnValue({ lean: leanMock });
   const skipMock = jest.fn().mockReturnValue({ limit: limitMock });
@@ -33,7 +33,8 @@ function mockTaskFindChain(tasks) {
     skip: skipMock,
   });
   const findSpy = jest.spyOn(Task, 'find').mockReturnValue({ sort: sortMock });
-  return { findSpy, sortMock, skipMock, limitMock, leanMock };
+  const aggregateSpy = jest.spyOn(Task, 'aggregate').mockResolvedValue(aggregateRows);
+  return { findSpy, sortMock, skipMock, limitMock, leanMock, aggregateSpy };
 }
 
 describe('Task Mongoose Schema Validation', () => {
@@ -247,19 +248,44 @@ describe('Task Management REST API (Express + Supertest)', () => {
         { _id: '1', assignedTo: 'User 3', status: 'Not Started', priority: 'Normal' },
         { _id: '2', assignedTo: 'User 4', status: 'Completed', priority: 'Low' },
       ];
-      const { skipMock, limitMock } = mockTaskFindChain(pagedTasks);
+      const { skipMock, limitMock } = mockTaskFindChain(pagedTasks, [
+        { _id: 'Not Started', count: 2 },
+        { _id: 'In Progress', count: 1 },
+        { _id: 'Completed', count: 2 },
+      ]);
       jest.spyOn(Task, 'countDocuments').mockResolvedValue(5);
 
       const res = await request(app).get('/api/tasks?page=2&limit=2');
       expect(res.statusCode).toBe(200);
       expect(skipMock).toHaveBeenCalledWith(2);
       expect(limitMock).toHaveBeenCalledWith(2);
+      expect(res.body.summary).toEqual({
+        total: 5,
+        notStarted: 2,
+        inProgress: 1,
+        completed: 2,
+      });
       expect(res.body.pagination).toEqual({
         total: 5,
         page: 2,
         limit: 2,
         totalPages: 3,
       });
+    });
+
+    it('supports status/priority filters and whitelisted sorting parameters', async () => {
+      const { findSpy, sortMock } = mockTaskFindChain([]);
+
+      const res = await request(app).get(
+        '/api/tasks?status=In%20Progress&priority=High&sortBy=dueDate&sortOrder=asc'
+      );
+
+      expect(res.statusCode).toBe(200);
+      expect(findSpy).toHaveBeenCalledWith({
+        status: 'In Progress',
+        priority: 'High',
+      });
+      expect(sortMock).toHaveBeenCalledWith({ dueDate: 1, _id: -1 });
     });
   });
 
