@@ -284,4 +284,34 @@ describe('TaskListComponent', () => {
     component.toggleSelectAll(false);
     expect(component.selectedIds.size).toBe(0);
   });
+
+  it('should support bulk deleting selected tasks with confirmation', () => {
+    taskServiceSpy.deleteTask.and.returnValue(
+      of({
+        success: true,
+        data: sampleTasks[0],
+      })
+    );
+
+    component.toggleSelectAll(true);
+    fixture.detectChanges();
+
+    const bulkBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.btn-danger-outline');
+    expect(bulkBtn.textContent).toContain('Delete Selected (2)');
+
+    bulkBtn.click();
+    fixture.detectChanges();
+    expect(component.isBulkDeleteConfirmOpen).toBeTrue();
+
+    const confirmBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.delete-dialog .btn-cream'
+    );
+    confirmBtn.click();
+    fixture.detectChanges();
+
+    expect(taskServiceSpy.deleteTask).toHaveBeenCalledTimes(2);
+    expect(component.isBulkDeleteConfirmOpen).toBeFalse();
+    expect(component.selectedIds.size).toBe(0);
+    expect(component.statusMessage).toBe('2 tasks deleted successfully.');
+  });
 });

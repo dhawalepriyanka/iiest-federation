@@ -3,42 +3,43 @@
 }
 
 .task-form-header {
-  padding: 14px 20px;
-  border-bottom: 1px solid #e1e3e6;
+  padding: 16px 22px;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
   text-align: center;
 }
 
 .task-form-title {
   margin: 0;
   font-size: 18px;
-  font-weight: 500;
-  color: #3d4147;
+  font-weight: 600;
+  color: #1f2937;
 }
 
 .task-form-body {
-  padding: 18px 20px 20px;
+  padding: 20px 22px 22px;
 }
 
 .form-alert {
   margin-bottom: 14px;
-  padding: 8px 12px;
-  border: 1px solid #f1aeb5;
-  border-radius: 3px;
-  background-color: #f8d7da;
-  color: #842029;
+  padding: 9px 12px;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  background-color: #fef2f2;
+  color: #991b1b;
   font-size: 13px;
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
+  gap: 16px 20px;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .form-field-full {
@@ -47,43 +48,45 @@
 
 .form-label {
   font-size: 13px;
-  font-weight: 500;
-  color: #4f545c;
+  font-weight: 600;
+  color: #374151;
 }
 
 .required-mark {
-  color: #c92a2a;
-  margin-right: 2px;
+  color: #dc2626;
+  margin-right: 3px;
 }
 
 .form-control {
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid #cfd4da;
-  border-radius: 3px;
+  padding: 8px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
   background-color: #ffffff;
-  color: #2f3337;
-  font-size: 13px;
+  color: #111827;
+  font-size: 13.5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-control:focus {
   outline: none;
-  border-color: #2b6cb0;
-  box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.16);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .form-control.is-invalid {
-  border-color: #c92a2a;
+  border-color: #dc2626;
 }
 
 .form-textarea {
   resize: vertical;
-  min-height: 92px;
+  min-height: 96px;
 }
 
 .field-error {
   font-size: 12px;
-  color: #c92a2a;
+  font-weight: 500;
+  color: #dc2626;
 }
 
 @media (max-width: 600px) {

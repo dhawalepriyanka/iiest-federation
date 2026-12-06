@@ -1,127 +1,108 @@
-.dashboard-shell {
-  max-width: 1120px;
-  margin: 24px auto;
-  padding: 0 16px;
-}
-
-.task-panel {
-  background-color: #ffffff;
-  border: 1px solid #d4d7dc;
-  border-radius: 3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-}
-
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 14px 16px 12px;
-  background-color: #f3f2f2;
-  border-bottom: 1px solid #dcdedf;
-}
-
-.header-left {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tasks-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 4px;
-  background-color: #b81d48;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #2c3035;
-  line-height: 1.2;
-}
-
-.page-subtitle,
-.record-count {
-  margin: 0;
-  font-size: 12px;
-  color: #5b616a;
-}
-
-.header-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  min-width: 260px;
-}
-
-.toolbar-buttons {
-  display: flex;
-  width: 100%;
-}
-
-.toolbar-btn {
-  flex: 1 1 0;
-  border-radius: 0;
-}
-
-.toolbar-btn:first-child {
-  border-radius: 3px 0 0 3px;
-  border-right: none;
-}
-
-.toolbar-btn:last-child {
-  border-radius: 0 3px 3px 0;
-}
-
 .table-container {
   overflow-x: auto;
-  min-height: 180px;
+  min-height: 210px;
 }
 
 .state-message {
-  padding: 40px 16px;
+  padding: 52px 20px;
   text-align: center;
-  color: #636972;
+  color: #6b7280;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-title {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.spin-icon {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .tasks-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
-.tasks-table th, .tasks-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e6e8eb; vertical-align: middle; }
-.tasks-table thead th { background-color: #fafafa; font-weight: 600; color: #4f545c; white-space: nowrap; }
-.tasks-table tbody tr:hover { background-color: #f9fafb; }
-.col-checkbox { width: 40px; text-align: center; }
-.col-comments { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.col-actions { width: 52px; text-align: right; }
+.tasks-table th,
+.tasks-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.tasks-table thead th {
+  background-color: #f9fafb;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.tasks-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.tasks-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.tasks-table tbody tr.row-selected {
+  background-color: #fefce8;
+}
+
+.col-checkbox {
+  width: 44px;
+  text-align: center;
+}
+
+.col-date {
+  white-space: nowrap;
+  color: #374151;
+}
+
+.col-comments {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #4b5563;
+}
+
+.col-actions {
+  width: 56px;
+  text-align: right;
+}
 
 .assignee-link {
   border: none;
   background: transparent;
   padding: 0;
-  color: #1d64b8;
-  font-weight: 500;
+  color: #1d4ed8;
+  font-weight: 600;
   text-align: left;
 }
 
 .assignee-link:hover {
   text-decoration: underline;
+  color: #1e40af;
 }
 
 .action-menu-wrapper {
@@ -130,67 +111,60 @@
 }
 
 .row-menu-trigger {
-  width: 24px;
-  height: 22px;
-  border: 1px solid #cfd4da;
-  border-radius: 3px;
+  width: 28px;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
   background-color: #ffffff;
-  color: #5b616a;
-  font-size: 11px;
+  color: #475569;
+  font-size: 12px;
   line-height: 1;
 }
 
 .row-menu-trigger:hover {
-  background-color: #f3f4f6;
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 .row-action-menu {
   position: absolute;
-  top: 25px;
+  top: 30px;
   right: 0;
-  z-index: 20;
-  min-width: 96px;
-  background-color: #f7ebc1;
-  border: 1px solid #dfd099;
-  border-radius: 3px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+  z-index: 30;
+  min-width: 112px;
+  background-color: #fef3c7;
+  border: 1px solid #dec983;
+  border-radius: 4px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
   overflow: hidden;
 }
 
 .action-menu-item {
   display: block;
   width: 100%;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border: none;
   background: transparent;
   text-align: left;
   font-size: 13px;
+  font-weight: 500;
   color: #3f3b26;
 }
 
 .action-menu-item:hover {
-  background-color: #efe0a3;
+  background-color: #fde68a;
 }
 
-.panel-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background-color: #f3f2f2;
-  border-top: 1px solid #dcdedf;
+.action-menu-delete:hover {
+  background-color: #fee2e2;
+  color: #991b1b;
 }
 
 @media (max-width: 768px) {
-  .dashboard-shell { margin: 12px auto; padding: 0 10px; }
-  .panel-header, .panel-footer { flex-direction: column; align-items: stretch; }
-  .header-right { width: 100%; min-width: 0; align-items: stretch; }
   .tasks-table thead { display: none; }
   .tasks-table, .tasks-table tbody, .tasks-table tr, .tasks-table td { display: block; width: 100%; }
-  .tasks-table tr { padding: 10px 12px; border-bottom: 1px solid #e1e3e6; }
-  .tasks-table td { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border: none; text-align: right; }
-  .tasks-table td::before { content: attr(data-label); font-weight: 600; color: #5b616a; margin-right: 12px; text-align: left; }
+  .tasks-table tr { padding: 12px 14px; border-bottom: 1px solid #e5e7eb; }
+  .tasks-table td { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border: none; text-align: right; }
+  .tasks-table td::before { content: attr(data-label); font-weight: 600; color: #6b7280; margin-right: 12px; text-align: left; }
   .col-comments { max-width: none; white-space: normal; }
-  .pagination-controls { justify-content: space-between; }
 }

@@ -5,12 +5,12 @@
       <div class="header-left">
         <div class="title-row">
           <div class="tasks-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="5" cy="7" r="1.2" fill="currentColor"></circle>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="5" cy="7" r="1.3" fill="currentColor"></circle>
               <line x1="9" y1="7" x2="20" y2="7"></line>
-              <circle cx="5" cy="12" r="1.2" fill="currentColor"></circle>
+              <circle cx="5" cy="12" r="1.3" fill="currentColor"></circle>
               <line x1="9" y1="12" x2="20" y2="12"></line>
-              <circle cx="5" cy="17" r="1.2" fill="currentColor"></circle>
+              <circle cx="5" cy="17" r="1.3" fill="currentColor"></circle>
               <line x1="9" y1="17" x2="20" y2="17"></line>
             </svg>
           </div>
@@ -19,12 +19,27 @@
             <p class="page-subtitle">All Tasks</p>
           </div>
         </div>
-        <p class="record-count">{{ recordCountLabel }}</p>
+        <div class="meta-row">
+          <p class="record-count">{{ recordCountLabel }}</p>
+          @if (selectedIds.size > 0) {
+            <button
+              type="button"
+              class="btn btn-danger-outline"
+              (click)="openBulkDeleteModal()"
+            >
+              Delete Selected ({{ selectedIds.size }})
+            </button>
+          }
+        </div>
       </div>
 
       <div class="header-right">
         <div class="toolbar-buttons">
           <button type="button" class="btn btn-cream toolbar-btn" (click)="openNewTaskModal()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
             New Task
           </button>
           <button
@@ -33,6 +48,19 @@
             [disabled]="isLoading"
             (click)="refreshTasks()"
           >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              [class.spin-icon]="isLoading"
+              aria-hidden="true"
+            >
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
             Refresh
           </button>
         </div>
@@ -44,7 +72,7 @@
             type="text"
             name="searchTerm"
             class="search-input"
-            placeholder="Search"
+            placeholder="Search by user, status, priority..."
             [(ngModel)]="searchTerm"
             (ngModelChange)="onSearchChange($event)"
             autocomplete="off"
@@ -93,13 +121,20 @@
     <!-- Task Listing Table -->
     <div class="table-container">
       @if (isLoading) {
-        <div class="state-message" aria-live="polite">Loading tasks...</div>
-      } @else if (tasks.length === 0) {
         <div class="state-message" aria-live="polite">
+          <span class="loader-dot"></span>
+          Loading tasks...
+        </div>
+      } @else if (tasks.length === 0) {
+        <div class="state-message empty-state" aria-live="polite">
           @if (searchTerm.trim()) {
-            No tasks match "{{ searchTerm.trim() }}".
+            <p class="empty-title">No tasks match "{{ searchTerm.trim() }}".</p>
+            <button type="button" class="btn btn-cream" (click)="clearSearch()">Clear Search</button>
           } @else {
-            No tasks found. Click "New Task" to add one.
+            <p class="empty-title">No tasks found. Click "New Task" to add one.</p>
+            <button type="button" class="btn btn-olive" (click)="openNewTaskModal()">
+              + Create First Task
+            </button>
           }
         </div>
       } @else {
@@ -126,7 +161,7 @@
           </thead>
           <tbody>
             @for (task of tasks; track task._id) {
-              <tr>
+              <tr [class.row-selected]="selectedIds.has(task._id)">
                 <td class="col-checkbox" data-label="Select">
                   <input
                     type="checkbox"
@@ -145,11 +180,14 @@
                   </button>
                 </td>
                 <td data-label="Status">
-                  <span class="status-text" [attr.data-status]="task.status">{{ task.status }}</span>
+                  <span class="status-pill" [attr.data-status]="task.status">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    {{ task.status }}
+                  </span>
                 </td>
-                <td data-label="Due Date">{{ formatDueDate(task.dueDate) }}</td>
+                <td class="col-date" data-label="Due Date">{{ formatDueDate(task.dueDate) }}</td>
                 <td data-label="Priority">
-                  <span class="priority-text" [attr.data-priority]="task.priority">
+                  <span class="priority-pill" [attr.data-priority]="task.priority">
                     {{ task.priority }}
                   </span>
                 </td>
@@ -180,7 +218,7 @@
                         </button>
                         <button
                           type="button"
-                          class="action-menu-item"
+                          class="action-menu-item action-menu-delete"
                           role="menuitem"
                           (click)="openDeleteModal(task)"
                         >
@@ -200,7 +238,7 @@
     <!-- Pagination Footer matching Screen 1 wireframe -->
     <footer class="panel-footer">
       <div class="page-size-group">
-        <label for="page-size-select" class="sr-only">Records per page</label>
+        <label for="page-size-select">Rows per page:</label>
         <select
           id="page-size-select"
           class="page-size-select"
@@ -308,6 +346,55 @@
             class="btn btn-cream"
             [disabled]="isDeleting"
             (click)="confirmDelete()"
+          >
+            {{ isDeleting ? 'Deleting...' : 'Yes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Bulk Delete Confirmation Modal -->
+  @if (isBulkDeleteConfirmOpen) {
+    <div
+      class="modal-backdrop"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="bulk-delete-title"
+      (click)="cancelBulkDelete()"
+    >
+      <div class="modal-dialog delete-dialog" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="modal-close-btn delete-close-btn"
+          aria-label="Close bulk delete confirmation"
+          [disabled]="isDeleting"
+          (click)="cancelBulkDelete()"
+        >
+          &times;
+        </button>
+        <div class="delete-header">
+          <h2 id="bulk-delete-title" class="delete-title">Delete Selected Tasks</h2>
+        </div>
+        <div class="delete-body">
+          <p class="delete-message">
+            Do you want to permanently delete {{ selectedIds.size }} selected {{ selectedIds.size === 1 ? 'task' : 'tasks' }}?
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-olive"
+            [disabled]="isDeleting"
+            (click)="cancelBulkDelete()"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            class="btn btn-cream"
+            [disabled]="isDeleting"
+            (click)="confirmBulkDelete()"
           >
             {{ isDeleting ? 'Deleting...' : 'Yes' }}
           </button>

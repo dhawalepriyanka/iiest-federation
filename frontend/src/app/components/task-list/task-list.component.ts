@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
 import { Task, TaskPayload } from '../../models/task.model';
 import { TaskService } from '../../services/task.service';
 import { TaskFormComponent } from '../task-form/task-form.component';
@@ -47,6 +47,7 @@ export class TaskListComponent implements OnInit {
   isFormModalOpen = false;
   editingTask: Task | null = null;
   taskToDelete: Task | null = null;
+  isBulkDeleteConfirmOpen = false;
 
   ngOnInit(): void {
     this.searchInput$
@@ -76,6 +77,10 @@ export class TaskListComponent implements OnInit {
     }
     if (this.taskToDelete && !this.isDeleting) {
       this.cancelDelete();
+      return;
+    }
+    if (this.isBulkDeleteConfirmOpen && !this.isDeleting) {
+      this.cancelBulkDelete();
     }
   }
 
@@ -223,6 +228,50 @@ export class TaskListComponent implements OnInit {
           this.isDeleting = false;
           this.taskToDelete = null;
           this.errorMessage = err.message || 'Failed to delete task.';
+        },
+      });
+  }
+
+  openBulkDeleteModal(): void {
+    if (this.selectedIds.size > 0) {
+      this.openMenuTaskId = null;
+      this.isBulkDeleteConfirmOpen = true;
+    }
+  }
+
+  cancelBulkDelete(): void {
+    if (!this.isDeleting) {
+      this.isBulkDeleteConfirmOpen = false;
+    }
+  }
+
+  confirmBulkDelete(): void {
+    const ids = Array.from(this.selectedIds);
+    if (ids.length === 0 || this.isDeleting) {
+      return;
+    }
+
+    this.isDeleting = true;
+    this.errorMessage = '';
+    this.statusMessage = '';
+
+    forkJoin(ids.map((id) => this.taskService.deleteTask(id)))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isDeleting = false;
+          this.isBulkDeleteConfirmOpen = false;
+          this.selectedIds.clear();
+          this.statusMessage = `${ids.length} ${ids.length === 1 ? 'task' : 'tasks'} deleted successfully.`;
+          if (ids.length >= this.tasks.length && this.currentPage > 1) {
+            this.currentPage -= 1;
+          }
+          this.loadTasks();
+        },
+        error: (err: Error) => {
+          this.isDeleting = false;
+          this.isBulkDeleteConfirmOpen = false;
+          this.errorMessage = err.message || 'Failed to delete selected tasks.';
         },
       });
   }
