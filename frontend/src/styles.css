@@ -1,1 +1,306 @@
-/* You can add global styles to this file, and also import other style files */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #2f3337;
+  background-color: #f7f8fa;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shared enterprise button variants matching assessment wireframes */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #2b6cb0;
+  outline-offset: 2px;
+}
+
+.btn-cream {
+  background-color: #f5e8b7;
+  border-color: #dfd099;
+  color: #4f4b32;
+}
+
+.btn-cream:hover:not(:disabled) {
+  background-color: #efe0a3;
+  border-color: #d4c27f;
+}
+
+.btn-olive {
+  background-color: #788c72;
+  border-color: #697c63;
+  color: #ffffff;
+}
+
+.btn-olive:hover:not(:disabled) {
+  background-color: #687b62;
+  border-color: #5a6c55;
+}
+
+/* Shared modal overlay and container */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(0, 0, 0, 0.35);
+}
+
+.modal-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  background-color: #ffffff;
+  border: 1px solid #d4d7dc;
+  border-radius: 3px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #666c74;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.modal-close-btn:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: #222529;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  background-color: #f3f2f2;
+  border-top: 1px solid #e1e3e6;
+}
+
+/* Delete confirmation modal matching Screen 4 wireframe */
+.delete-dialog {
+  max-width: 620px;
+}
+
+.delete-close-btn {
+  color: #ffffff;
+}
+
+.delete-close-btn:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.delete-header {
+  padding: 14px 20px;
+  background-color: #c42828;
+  text-align: center;
+}
+
+.delete-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.delete-body {
+  padding: 24px 20px 30px;
+}
+
+.delete-message {
+  margin: 0;
+  font-size: 14px;
+  color: #2f3337;
+}
+
+.delete-subtext {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid #e1e3e6;
+}
+
+.banner-error {
+  background-color: #fdecec;
+  color: #9b1c1c;
+}
+
+.banner-success {
+  background-color: #eef6ec;
+  color: #275924;
+}
+
+.banner-action,
+.banner-close {
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.page-size-select {
+  padding: 4px 8px;
+  border: 1px solid #cfd4da;
+  border-radius: 3px;
+  background-color: #ffffff;
+  font-size: 12px;
+}
+
+.pagination-controls {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #cfd4da;
+  border-radius: 3px;
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.page-btn,
+.page-indicator {
+  padding: 5px 10px;
+  font-size: 12px;
+  border: none;
+  border-right: 1px solid #e1e3e6;
+  background-color: #ffffff;
+  color: #3d4147;
+}
+
+.page-btn:last-child {
+  border-right: none;
+}
+
+.page-btn:hover:not(:disabled) {
+  background-color: #f1f3f5;
+}
+
+.page-indicator {
+  font-weight: 600;
+  background-color: #fafafa;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background-color: #ffffff;
+  border: 1px solid #cfd4da;
+  border-radius: 3px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 6px 52px 6px 10px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: #2f3337;
+}
+
+.search-input:focus {
+  outline: none;
+}
+
+.search-box:focus-within {
+  border-color: #2b6cb0;
+  box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.14);
+}
+
+.search-clear-btn,
+.search-icon-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+}
+
+.search-clear-btn {
+  right: 28px;
+  font-size: 16px;
+}
+
+.search-icon-btn {
+  right: 4px;
+}

@@ -1,0 +1,140 @@
+<div
+  class="modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="'task-form-title'"
+  (click)="onBackdropClick($event)"
+>
+  <div class="modal-dialog task-form-dialog">
+    <button
+      type="button"
+      class="modal-close-btn"
+      aria-label="Close dialog"
+      [disabled]="isSaving"
+      (click)="onCancel()"
+    >
+      &times;
+    </button>
+
+    <div class="task-form-header">
+      <h2 id="task-form-title" class="task-form-title">{{ modalTitle }}</h2>
+    </div>
+
+    <form [formGroup]="taskForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="task-form-body">
+        @if (errorMessage) {
+          <div class="form-alert" role="alert">
+            {{ errorMessage }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="assignedTo" class="form-label">
+              <span class="required-mark" aria-hidden="true">*</span>Assigned To
+            </label>
+            <input
+              id="assignedTo"
+              type="text"
+              formControlName="assignedTo"
+              class="form-control"
+              [class.is-invalid]="hasError('assignedTo')"
+              placeholder="Enter assignee name"
+              autocomplete="off"
+              maxlength="100"
+            />
+            @if (hasError('assignedTo')) {
+              <div class="field-error" role="alert">
+                @if (taskForm.controls.assignedTo.errors?.['required']) {
+                  Assigned To is required.
+                } @else if (taskForm.controls.assignedTo.errors?.['maxlength']) {
+                  Assigned To cannot exceed 100 characters.
+                }
+              </div>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="status" class="form-label">
+              <span class="required-mark" aria-hidden="true">*</span>Status
+            </label>
+            <select
+              id="status"
+              formControlName="status"
+              class="form-control"
+              [class.is-invalid]="hasError('status')"
+            >
+              @for (statusOption of statuses; track statusOption) {
+                <option [value]="statusOption">{{ statusOption }}</option>
+              }
+            </select>
+            @if (hasError('status')) {
+              <div class="field-error" role="alert">Status is required.</div>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="dueDate" class="form-label">Due Date</label>
+            <input
+              id="dueDate"
+              type="date"
+              formControlName="dueDate"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="priority" class="form-label">
+              <span class="required-mark" aria-hidden="true">*</span>Priority
+            </label>
+            <select
+              id="priority"
+              formControlName="priority"
+              class="form-control"
+              [class.is-invalid]="hasError('priority')"
+            >
+              @for (priorityOption of priorities; track priorityOption) {
+                <option [value]="priorityOption">{{ priorityOption }}</option>
+              }
+            </select>
+            @if (hasError('priority')) {
+              <div class="field-error" role="alert">Priority is required.</div>
+            }
+          </div>
+
+          <div class="form-field form-field-full">
+            <label for="description" class="form-label">Description</label>
+            <textarea
+              id="description"
+              formControlName="description"
+              class="form-control form-textarea"
+              [class.is-invalid]="hasError('description')"
+              rows="4"
+              maxlength="1000"
+              placeholder="Add task details or comments..."
+            ></textarea>
+            @if (hasError('description')) {
+              <div class="field-error" role="alert">
+                Description cannot exceed 1000 characters.
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-cream"
+          [disabled]="isSaving"
+          (click)="onCancel()"
+        >
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-olive" [disabled]="isSaving">
+          {{ isSaving ? 'Saving...' : 'Save' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,318 @@
+<div class="dashboard-shell">
+  <section class="task-panel" aria-label="Task Management">
+    <!-- Top Header Bar matching Screen 1 wireframe -->
+    <header class="panel-header">
+      <div class="header-left">
+        <div class="title-row">
+          <div class="tasks-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="5" cy="7" r="1.2" fill="currentColor"></circle>
+              <line x1="9" y1="7" x2="20" y2="7"></line>
+              <circle cx="5" cy="12" r="1.2" fill="currentColor"></circle>
+              <line x1="9" y1="12" x2="20" y2="12"></line>
+              <circle cx="5" cy="17" r="1.2" fill="currentColor"></circle>
+              <line x1="9" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <h1 class="page-title">Tasks</h1>
+            <p class="page-subtitle">All Tasks</p>
+          </div>
+        </div>
+        <p class="record-count">{{ recordCountLabel }}</p>
+      </div>
+
+      <div class="header-right">
+        <div class="toolbar-buttons">
+          <button type="button" class="btn btn-cream toolbar-btn" (click)="openNewTaskModal()">
+            New Task
+          </button>
+          <button
+            type="button"
+            class="btn btn-cream toolbar-btn"
+            [disabled]="isLoading"
+            (click)="refreshTasks()"
+          >
+            Refresh
+          </button>
+        </div>
+
+        <form class="search-box" (ngSubmit)="onSearchSubmit()" role="search">
+          <label for="task-search" class="sr-only">Search tasks</label>
+          <input
+            id="task-search"
+            type="text"
+            name="searchTerm"
+            class="search-input"
+            placeholder="Search"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChange($event)"
+            autocomplete="off"
+          />
+          @if (searchTerm) {
+            <button
+              type="button"
+              class="search-clear-btn"
+              aria-label="Clear search"
+              (click)="clearSearch()"
+            >
+              &times;
+            </button>
+          }
+          <button type="submit" class="search-icon-btn" aria-label="Search tasks">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </header>
+
+    @if (errorMessage) {
+      <div class="banner banner-error" role="alert">
+        <span>{{ errorMessage }}</span>
+        <button type="button" class="banner-action" (click)="loadTasks()">Retry</button>
+      </div>
+    }
+
+    @if (statusMessage) {
+      <div class="banner banner-success" role="status">
+        <span>{{ statusMessage }}</span>
+        <button
+          type="button"
+          class="banner-close"
+          aria-label="Dismiss notification"
+          (click)="statusMessage = ''"
+        >
+          &times;
+        </button>
+      </div>
+    }
+
+    <!-- Task Listing Table -->
+    <div class="table-container">
+      @if (isLoading) {
+        <div class="state-message" aria-live="polite">Loading tasks...</div>
+      } @else if (tasks.length === 0) {
+        <div class="state-message" aria-live="polite">
+          @if (searchTerm.trim()) {
+            No tasks match "{{ searchTerm.trim() }}".
+          } @else {
+            No tasks found. Click "New Task" to add one.
+          }
+        </div>
+      } @else {
+        <table class="tasks-table">
+          <thead>
+            <tr>
+              <th class="col-checkbox">
+                <input
+                  type="checkbox"
+                  aria-label="Select all tasks on page"
+                  [checked]="allSelectedOnPage"
+                  (change)="toggleSelectAll($any($event.target).checked)"
+                />
+              </th>
+              <th>Assigned To</th>
+              <th>Status</th>
+              <th>Due Date</th>
+              <th>Priority</th>
+              <th>Comments</th>
+              <th class="col-actions">
+                <span class="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of tasks; track task._id) {
+              <tr>
+                <td class="col-checkbox" data-label="Select">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'Select task for ' + task.assignedTo"
+                    [checked]="selectedIds.has(task._id)"
+                    (change)="toggleRowSelection(task._id, $any($event.target).checked)"
+                  />
+                </td>
+                <td data-label="Assigned To">
+                  <button
+                    type="button"
+                    class="assignee-link"
+                    (click)="openEditTaskModal(task)"
+                  >
+                    {{ task.assignedTo }}
+                  </button>
+                </td>
+                <td data-label="Status">
+                  <span class="status-text" [attr.data-status]="task.status">{{ task.status }}</span>
+                </td>
+                <td data-label="Due Date">{{ formatDueDate(task.dueDate) }}</td>
+                <td data-label="Priority">
+                  <span class="priority-text" [attr.data-priority]="task.priority">
+                    {{ task.priority }}
+                  </span>
+                </td>
+                <td class="col-comments" data-label="Comments" [title]="task.description">
+                  {{ task.description || '—' }}
+                </td>
+                <td class="col-actions" data-label="Actions">
+                  <div class="action-menu-wrapper">
+                    <button
+                      type="button"
+                      class="row-menu-trigger"
+                      [attr.aria-expanded]="openMenuTaskId === task._id"
+                      [attr.aria-label]="'Actions for ' + task.assignedTo"
+                      (click)="toggleActionMenu(task._id, $event)"
+                    >
+                      &#9662;
+                    </button>
+
+                    @if (openMenuTaskId === task._id) {
+                      <div class="row-action-menu" role="menu">
+                        <button
+                          type="button"
+                          class="action-menu-item"
+                          role="menuitem"
+                          (click)="openEditTaskModal(task)"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="action-menu-item"
+                          role="menuitem"
+                          (click)="openDeleteModal(task)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    <!-- Pagination Footer matching Screen 1 wireframe -->
+    <footer class="panel-footer">
+      <div class="page-size-group">
+        <label for="page-size-select" class="sr-only">Records per page</label>
+        <select
+          id="page-size-select"
+          class="page-size-select"
+          [ngModel]="pageSize"
+          (ngModelChange)="onPageSizeChange($event)"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+      </div>
+
+      <nav class="pagination-controls" aria-label="Task pagination">
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage <= 1 || isLoading"
+          (click)="goToFirstPage()"
+        >
+          &laquo; First
+        </button>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage <= 1 || isLoading"
+          (click)="goToPrevPage()"
+        >
+          &lsaquo; Prev
+        </button>
+        <span class="page-indicator" aria-current="page">
+          {{ currentPage }} / {{ totalPages }}
+        </span>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage >= totalPages || isLoading"
+          (click)="goToNextPage()"
+        >
+          &rsaquo; Next
+        </button>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage >= totalPages || isLoading"
+          (click)="goToLastPage()"
+        >
+          &raquo; Last
+        </button>
+      </nav>
+    </footer>
+  </section>
+
+  <!-- Screen 2 & 3: Reusable New/Edit Task Modal -->
+  @if (isFormModalOpen) {
+    <app-task-form
+      [task]="editingTask"
+      [isSaving]="isSaving"
+      [errorMessage]="formErrorMessage"
+      (saveTask)="handleSaveTask($event)"
+      (cancelForm)="closeFormModal()"
+    ></app-task-form>
+  }
+
+  <!-- Screen 4: Delete Confirmation Modal -->
+  @if (taskToDelete) {
+    <div
+      class="modal-backdrop"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+      (click)="cancelDelete()"
+    >
+      <div class="modal-dialog delete-dialog" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="modal-close-btn delete-close-btn"
+          aria-label="Close delete confirmation"
+          [disabled]="isDeleting"
+          (click)="cancelDelete()"
+        >
+          &times;
+        </button>
+        <div class="delete-header">
+          <h2 id="delete-modal-title" class="delete-title">Delete</h2>
+        </div>
+        <div class="delete-body">
+          <p class="delete-message">
+            Do you want to delete task "{{ taskToDelete.assignedTo }}"?
+          </p>
+          @if (taskToDelete.description) {
+            <p class="delete-subtext">{{ taskToDelete.description }}</p>
+          }
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-olive"
+            [disabled]="isDeleting"
+            (click)="cancelDelete()"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            class="btn btn-cream"
+            [disabled]="isDeleting"
+            (click)="confirmDelete()"
+          >
+            {{ isDeleting ? 'Deleting...' : 'Yes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
